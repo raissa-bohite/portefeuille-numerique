@@ -1,0 +1,24 @@
+# Environnement virtuel
+env/
+.venv/
+venv/
+
+# Cache Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets : ne JAMAIS publier
+.env
+
+# Base de données locale (recréée au démarrage par initialize_database)
+*.db
+
+# Logs
+logs/
+*.log
+
+# Système / éditeur
+.DS_Store
+.vscode/
+.idea/
