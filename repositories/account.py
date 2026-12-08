@@ -15,8 +15,8 @@ def create_account(account: AccountCreate) -> Account:
     cursor = conn.cursor()
     created_at = str(datetime.now())
     cursor.execute(
-        "INSERT INTO accounts (user_id, account_type, balance, created_at) VALUES (?, ?, ?, ?)",
-        (account.user_id, account.account_type.value, account.balance, created_at),
+        "INSERT INTO accounts (user_id, account_type, currency, balance, created_at) VALUES (?, ?, ?, ?, ?)",
+        (account.user_id, account.account_type.value, account.currency, str(account.balance), created_at),  # sqlite3 ne sait pas stocker un Decimal : on passe son texte exact
     )
     conn.commit()
     account_id = cursor.lastrowid
@@ -27,6 +27,7 @@ def create_account(account: AccountCreate) -> Account:
             account_id=account_id,
             user_id=account.user_id,
             account_type=account.account_type,
+            currency=account.currency,
             balance=account.balance,
             created_at=created_at,
             interest_rate=INTEREST_RATE
@@ -39,6 +40,7 @@ def create_account(account: AccountCreate) -> Account:
             account_id=account_id,
             user_id=account.user_id,
             account_type=account.account_type,
+            currency=account.currency,
             balance=account.balance,
             created_at=created_at,
             overdraft_limit=OVERDRAFT_LIMIT
@@ -63,7 +65,8 @@ def get_account_by_id(account_id: int) -> Account | None:
             account_id=account_row["account_id"],
             user_id=account_row["user_id"],
             account_type=account_row["account_type"],
-            balance=account_row["balance"],
+            currency=account_row["currency"],
+                balance=account_row["balance"],
             created_at=account_row["created_at"],
             interest_rate=INTEREST_RATE
         )
@@ -74,7 +77,8 @@ def get_account_by_id(account_id: int) -> Account | None:
             account_id=account_row["account_id"],
             user_id=account_row["user_id"],
             account_type=account_row["account_type"],
-            balance=account_row["balance"],
+            currency=account_row["currency"],
+                balance=account_row["balance"],
             created_at=account_row["created_at"],
             overdraft_limit=OVERDRAFT_LIMIT
         )
@@ -97,6 +101,7 @@ def get_my_accounts(user_id: int) -> list[Account]:
                 account_id=account_row["account_id"],
                 user_id=account_row["user_id"],
                 account_type=account_row["account_type"],
+                currency=account_row["currency"],
                 balance=account_row["balance"],
                 created_at=account_row["created_at"],
                 interest_rate=INTEREST_RATE
@@ -108,6 +113,7 @@ def get_my_accounts(user_id: int) -> list[Account]:
                 account_id=account_row["account_id"],
                 user_id=account_row["user_id"],
                 account_type=account_row["account_type"],
+                currency=account_row["currency"],
                 balance=account_row["balance"],
                 created_at=account_row["created_at"],
                 overdraft_limit=OVERDRAFT_LIMIT
@@ -129,3 +135,19 @@ def remove_account(user_id: int, account_id: int):
     deleted = cursor.rowcount > 0
 
     return deleted
+
+
+# --- Fonctions utilisées par services/operations.py -------------------------
+# Elles reçoivent la connexion en paramètre : le service ouvre UNE transaction SQL
+# et toutes les lectures/écritures d'une opération passent par elle (tout ou rien).
+
+def get_account_row(conn, account_id: int) -> dict | None:
+    cursor = conn.execute("SELECT * FROM accounts WHERE account_id = ?", (account_id,))
+    return cursor.fetchone()
+
+
+def update_balance(conn, account_id: int, new_balance) -> None:
+    conn.execute(
+        "UPDATE accounts SET balance = ?, updated_at = ? WHERE account_id = ?",
+        (str(new_balance), str(datetime.now()), account_id),
+    )

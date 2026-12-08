@@ -1,101 +1,128 @@
-# 💳 Wallet - Service de gestion de portefeuille numérique
+# 💳 Wallet — portefeuille électronique (API FastAPI)
 
-> Projet Python réalisé dans le cadre de la formation Python pour les débutants
+Projet final de la formation Python (QAVAA INNOVATE). API REST qui simule un portefeuille électronique (sans argent réel) : clients, comptes courant / épargne, dépôts, retraits, virements multi-devises, relevé HTML et journal des opérations.
 
-> Le but de ce projet est de mettre en pratique les éléments acquis tout au long du cours de développement avec le langage de programmation Python.
+Base de code fournie par le formateur, complétée et corrigée.
 
-### 📚 Formateur: Arnaud ADJIMON F.
+## Fonctionnalités
 
-### 🏛️ Organisme: QAVAA INNOVATE
+| Socle | Où dans le code |
+|---|---|
+| Classes `Client`, `Compte`, `CompteCourant` (découvert), `CompteEpargne` (intérêts), solde protégé | `models/comptes.py` |
+| Virement entre devises différentes : taux par API, fichier de secours si l'API est indisponible | `services/exchange.py`, `services/taux_secours.json` |
+| API : créer un client, ouvrir un compte, déposer, retirer, virer, consulter un solde | `routers/` |
+| Relevé de compte en HTML (Jinja2) | `routers/releve.html` |
+| Journal des transactions et des erreurs (`logging`) | `dependencies/logger.py` → `wallet.log` |
+| Base SQLite : clients, comptes, transactions | `dependencies/database.py` (`initialize_database`) |
+| Inscription / connexion, mot de passe haché (bcrypt), JWT ; un client ne manipule que ses comptes | `auth/user.py`, `routers/account.py` |
+| Tests pytest | `tests/` |
 
-## 💡Contexte du Projet
+### Extension choisie : E2 — Plafonds et alertes
 
-**Wallet project** est une API REST qui offre et simule les services d'un portefeuille numérique. Elle nous permet de créer un compte client, de lui ouvrir un compte bancaire numérique (soit courant ou épargne) et de gérer son portefeuille numérique (faire un dépôt ou un retrait, réaliser des transactions dont des virements entre plusieurs comptes).
+- **Plafond de retrait journalier** : par compte, la somme des retraits **et des virements sortants** de la journée ne peut pas dépasser `DAILY_WITHDRAWAL_LIMIT`.
+- **Solde minimum** : un compte épargne ne peut pas descendre sous `SAVINGS_MIN_BALANCE`. Un compte courant, lui, peut aller jusqu'à `-OVERDRAFT_LIMIT` (découvert).
+- Toute opération refusée renvoie une erreur **400** avec la raison, et une ligne `ALERTE` est écrite dans le journal :
+  ```
+  2026-12-08 23:40:12 | WARNING | ALERTE withdrawal refusé | compte 1 | montant 50 | Plafond journalier de 10 dépassé (...)
+  ```
 
----
+## Architecture
 
-## 🛠 Stack Technique
+```
+routers/        routes HTTP : droits d'accès (401/403/404), traduction des erreurs métier en 400
+services/       orchestration d'une opération (charger → appliquer la règle → enregistrer) ; change de devises
+models/         account.py, transaction.py, custom.py : forme des données de l'API (Pydantic)
+                comptes.py : règles métier (POO)
+repositories/   requêtes SQL
+dependencies/   base de données, hachage, JWT, exceptions, journal
+auth/           inscription, connexion, utilisateur courant
+tests/          tests pytest
+```
 
-* **Backend :** Python, FastAPI.
-* **Base de données :** SQLite (Fichier local).
-* **Authentification :** JWT (Access & Refresh Tokens), Bcrypt (Hashage mots de passe).
-* **Outils :** httpx2 pour l'appel aux services externes de conversion de devise
+Choix techniques :
+- **`Decimal` pour l'argent**, et montants stockés en `TEXT` dans SQLite : un `float` / `REAL` fait des erreurs d'arrondi (`0.1 + 0.2 != 0.3`).
+- **Une transaction SQL par opération** (`commit` / `rollback`) : le solde et l'historique sont toujours cohérents. `BEGIN IMMEDIATE` empêche deux retraits simultanés de lire le même solde.
+- **Le solde est protégé** (`@property` sans setter) et ne change que par `deposer` / `retirer`, qui valident l'opération.
 
----
+## Installation
 
-## 🚀 Fonctionnalités Clés
-
-### 1. Authentification Sécurisée
-* **Connexion client :** Validation des champs et mots de passe (min 6 caractères).
-* **Sécurité Backend :** Les mots de passe sont hashés avec `bcrypt` avant stockage SQL.
-
-### 2. Gestion des Comptes clients et bancaires (CRUD)
-* **Création :** Ouverture d'un compte client et d'un compte numérique 'Courant' ou 'Epargne'.
-* **Lecture :**
-    * **Liste :** Récupérer la liste de tous mes comptes.
-    * **Détail :** Consulter les informations d'un compte (client et bancaire).
-* **Mise à jour :** Modifier les informations de mon compte client.
-* **Suppression :** Suppression d'un compte.
-
----
-
-## ✅ Recommandations
-
-Ce projet constitue la base sur laquelle vous devez appuyer pour développer les fonctionnalités qui vous sont demandés. Vous devez donc le clonez, le parcourir, améliorer le code et gérer les exceptions si besoin.
-
----
-
-## ⚙️ Installation et gestion des dépendances
-
-### Pré-requis
-* Python 3.13.1 ou plus
-
-* Installation des dépendances
+Prérequis : Python 3.13 ou plus.
 
 ```bash
-# Pointer sur le repertoire du projet
-cd wallet-project
+git clone https://github.com/raissa-bohite/portefeuille-numerique.git
+cd portefeuille-numerique
 
-# Créer et activer l'environnement virtuel
-
-# Windows
-python -m venv env
-cd env/Scripts
-activate.bat
-
-# Revenir au répertoire projet
-cd ../..
-
-# Linux
 python3 -m venv env
-source env/bin/activate
+source env/bin/activate          # Windows : env\Scripts\activate
 
-# Installation des dépendances
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
+
+cp .env.example .env
+# puis remplir SECRET_KEY dans .env :
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-### 1. Démarrer le Backend (API)
+## Lancement
 
 ```bash
-# Lancer le serveur qui tourne par défaut sur le port 8000
-uv run fastapi dev
+fastapi dev main.py
+```
+La base `wallet.db` est créée automatiquement au démarrage. Documentation interactive : http://127.0.0.1:8000/docs
+
+> Après une mise à jour du schéma, supprimer l'ancienne `wallet.db` : `CREATE TABLE IF NOT EXISTS` ne modifie pas une table existante.
+
+## Tests
+
+```bash
+python -m pytest -v
+```
+Chaque test utilise une base SQLite temporaire : `wallet.db` n'est jamais modifiée. Les tests tournent sans `.env`.
+
+## Exemples d'utilisation
+
+Dans Swagger (`/docs`) : `POST /custom/register`, puis bouton **Authorize** (champ `username` = **email**).
+
+Avec `curl` :
+```bash
+# Inscription
+curl -X POST localhost:8000/custom/register -H "Content-Type: application/json" \
+  -d '{"username":"awa","email":"awa@test.com","password":"secret1","created_at":"2026-12-08T10:00:00"}'
+
+# Connexion -> access_token
+TOKEN=$(curl -s -X POST localhost:8000/custom/login -d "username=awa@test.com&password=secret1" | python -c "import sys,json;print(json.load(sys.stdin)['access_token'])")
+
+# Ouvrir un compte courant en XOF et un compte épargne en EUR (user_id renvoyé par /custom/me)
+curl -X POST localhost:8000/accounts/create -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"user_id":1,"account_type":"checking","currency":"XOF","balance":0}'
+curl -X POST localhost:8000/accounts/create -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"user_id":1,"account_type":"savings","currency":"EUR","balance":0}'
+
+# Dépôt, retrait, virement (conversion XOF -> EUR)
+curl -X POST localhost:8000/accounts/1/deposit  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"amount":"100000"}'
+curl -X POST localhost:8000/accounts/1/withdraw -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"amount":"5000"}'
+curl -X POST localhost:8000/accounts/1/transfer -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"target_account_id":2,"amount":"65595.70"}'
+
+# Solde, historique, relevé HTML
+curl localhost:8000/accounts/1 -H "Authorization: Bearer $TOKEN"
+curl localhost:8000/accounts/1/transactions -H "Authorization: Bearer $TOKEN"
+curl localhost:8000/accounts/1/statement -H "Authorization: Bearer $TOKEN" > releve.html && open releve.html
 ```
 
-### 2. Consulter la documentation du projet
-Ouvrez l'url de connexion qui s'affiche dans votre terminal:
- 
-* Pour accéder au Swagger : `http://127.0.0.1:8000/docs`
-* Pour voir les modèles : `http://127.0.0.1:8000/redoc`
+## Routes principales
 
+| Méthode | Route | Rôle |
+|---|---|---|
+| POST | `/custom/register` | Inscription |
+| POST | `/custom/login` | Connexion (renvoie un JWT) |
+| POST | `/accounts/create` | Ouvrir un compte (`checking` / `savings`, devise) |
+| GET | `/accounts/all` | Mes comptes |
+| GET | `/accounts/{id}` | Détail et solde d'un compte |
+| POST | `/accounts/{id}/deposit` | Dépôt |
+| POST | `/accounts/{id}/withdraw` | Retrait |
+| POST | `/accounts/{id}/transfer` | Virement vers un autre compte (conversion de devise si besoin) |
+| GET | `/accounts/{id}/transactions` | Historique |
+| GET | `/accounts/{id}/statement` | Relevé HTML |
 
-### 3. Lancer l'Application Mobile
+## Variables d'environnement
 
-* Créer le fichier .env
-
-* Copier les variables d'environnements du fichier .env.sample et placez dans le nouveau fichier .env
-
-* Mettez à jour la `SECRET_KEY`. Vous pouvez également définir des valeurs pour `OVERDRAFT_LIMIT` et `INTEREST_RATE`
-
-**NB :** `OVERDRAFT_LIMIT` représente la valeur fixe ou la limite de découvert pou un compte courant. `INTEREST_RATE` représente le taux d'intérêt qui sera utilisé pour le calcul des bénéfices à reverser sur le compte épargne. Ces données sont de type `float`
-
-### Lien GitHub : [arnaud2210 github](https://github.com/arnaud2210/wallet-project)
+Voir `.env.example`. **Ne jamais publier le fichier `.env`.**

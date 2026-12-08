@@ -1,0 +1,12 @@
+{
+  "_commentaire": "Taux de secours (base EUR) utilisés si l'API de change ne répond pas. Mis à jour le 2026-12-08.",
+  "base": "EUR",
+  "rates": {
+    "EUR": 1,
+    "XOF": 655.957,
+    "USD": 1.05,
+    "GBP": 0.83,
+    "NGN": 1620.0,
+    "GHS": 12.9
+  }
+}

@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
+from decimal import Decimal
 from enum import Enum
 
 class AccountType(str, Enum):
@@ -9,14 +10,16 @@ class AccountType(str, Enum):
 class AccountCreate(BaseModel):
     user_id: int
     account_type: AccountType = AccountType.SAVINGS
-    balance: float = Field(..., ge=0, description="Initial balance of the account")
+    currency: str = Field("XOF", pattern="^[A-Z]{3}$", description="Code ISO de la devise (XOF, EUR, USD...)")
+    balance: Decimal = Field(..., ge=0, description="Initial balance of the account")
 
 
 class Account(BaseModel):
     account_id: int
     user_id: int
     account_type: AccountType
-    balance: float
+    currency: str = "XOF"
+    balance: Decimal
     created_at: datetime
 
     class Config:
