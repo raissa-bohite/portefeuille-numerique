@@ -32,6 +32,7 @@ def initialize_database():
             account_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             account_type TEXT NOT NULL,
+            currency TEXT NOT NULL DEFAULT 'XOF',
             balance TEXT NOT NULL DEFAULT '0',  -- texte exact, relu en Decimal (REAL = float = arrondis)
             created_at TEXT NOT NULL,
             updated_at TEXT,

@@ -10,6 +10,7 @@ class AccountType(str, Enum):
 class AccountCreate(BaseModel):
     user_id: int
     account_type: AccountType = AccountType.SAVINGS
+    currency: str = Field("XOF", pattern="^[A-Z]{3}$", description="Code ISO de la devise (XOF, EUR, USD...)")
     balance: Decimal = Field(..., ge=0, description="Initial balance of the account")
 
 
@@ -17,6 +18,7 @@ class Account(BaseModel):
     account_id: int
     user_id: int
     account_type: AccountType
+    currency: str = "XOF"
     balance: Decimal
     created_at: datetime
 
