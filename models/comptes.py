@@ -10,10 +10,11 @@ from dependencies.exceptions import MontantInvalideError, SoldeInsuffisantError
 class Compte:
     """Ce que tous les comptes ont en commun."""
 
-    def __init__(self, numero):
+    def __init__(self, numero, solde=Decimal("0")):
         self.numero = numero
-        #crée l'attribut protégé _solde, qui vaut Decimal("0") au départ
-        self._solde = Decimal("0")
+        # Un nouveau compte démarre à 0. Le paramètre solde sert seulement à
+        # RECHARGER un compte existant depuis la base (jamais exposé dans l'API).
+        self._solde = solde
 
     @property
     def solde(self):
@@ -44,8 +45,8 @@ class Compte:
 class CompteCourant(Compte):
     """Un Compte + un découvert autorisé."""
 
-    def __init__(self, numero, decouvert):
-        super().__init__(numero)  # réutilise le __init__ de Compte (numero + _solde)
+    def __init__(self, numero, decouvert, solde=Decimal("0")):
+        super().__init__(numero, solde)  # réutilise le __init__ de Compte (numero + _solde)
         #garde decouvert dans self.decouvert
         self.decouvert = decouvert
 
@@ -57,9 +58,9 @@ class CompteCourant(Compte):
 class CompteEpargne(Compte):
     """Un Compte + un taux d'intérêt, jamais en négatif."""
 
-    def __init__(self, numero, taux_interet):
+    def __init__(self, numero, taux_interet, solde=Decimal("0")):
         #appelle super().__init__ comme dans CompteCourant, puis garde taux_interet
-        super().__init__(numero)
+        super().__init__(numero, solde)
         self.taux_interet = taux_interet
 
     def _peut_retirer(self, montant):

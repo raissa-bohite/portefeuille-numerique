@@ -89,3 +89,10 @@ def test_un_client_peut_ouvrir_plusieurs_comptes():
     assert len(client.comptes) == 2
     assert courant in client.comptes
     assert epargne in client.comptes
+
+
+def test_un_compte_recharge_depuis_la_base_garde_son_solde():
+    compte = CompteCourant(numero=1, decouvert=Decimal("100"), solde=Decimal("-50"))
+    assert compte.solde == Decimal("-50")
+    with pytest.raises(SoldeInsuffisantError):
+        compte.retirer(Decimal("60"))  # -50 - 60 = -110 < -100
