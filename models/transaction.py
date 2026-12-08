@@ -28,3 +28,9 @@ class Transaction(BaseModel):
     amount: Decimal
     balance_after: Decimal
     created_at: datetime
+
+
+class TransferRequest(BaseModel):
+    """Corps de la requête d'un virement vers un autre compte (le mien ou celui d'un autre client)."""
+    target_account_id: int
+    amount: Decimal = Field(..., decimal_places=2, description="Montant dans la devise du compte source")

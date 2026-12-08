@@ -58,14 +58,15 @@ class CompteCourant(Compte):
 class CompteEpargne(Compte):
     """Un Compte + un taux d'intérêt, jamais en négatif."""
 
-    def __init__(self, numero, taux_interet, solde=Decimal("0")):
+    def __init__(self, numero, taux_interet, solde=Decimal("0"), solde_minimum=Decimal("0")):
         #appelle super().__init__ comme dans CompteCourant, puis garde taux_interet
         super().__init__(numero, solde)
         self.taux_interet = taux_interet
+        self.solde_minimum = solde_minimum  # extension E2 : 0 par défaut
 
     def _peut_retirer(self, montant):
-        #renvoie True si (solde - montant) >= 0
-        return self._solde - montant >= 0
+        #renvoie True si le solde après retrait reste >= au solde minimum (0 par défaut)
+        return self._solde - montant >= self.solde_minimum
 
     def calculer_interets(self):
         #renvoie solde * taux_interet / 100

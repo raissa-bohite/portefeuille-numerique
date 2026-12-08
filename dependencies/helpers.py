@@ -15,6 +15,10 @@ INTEREST_RATE = float(os.getenv("INTEREST_RATE", 1.5))
 
 EXCHANGE_RATE = os.getenv("EXCHANGE_RATE_URL")
 
+# Extension E2 : plafonds et alertes
+DAILY_WITHDRAWAL_LIMIT = float(os.getenv("DAILY_WITHDRAWAL_LIMIT", 500000))  # total des retraits + virements sortants par jour et par compte
+SAVINGS_MIN_BALANCE = float(os.getenv("SAVINGS_MIN_BALANCE", 0))           # solde minimum à garder sur un compte épargne
+
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def hash_password(password: str) -> str:

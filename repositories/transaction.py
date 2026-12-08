@@ -21,3 +21,16 @@ def get_transactions(account_id: int) -> list[Transaction]:
     ).fetchall()
     conn.close()
     return [Transaction(**row) for row in rows]
+
+
+def total_debits_du_jour(conn, account_id: int):
+    """Somme des retraits + virements sortants d'aujourd'hui sur ce compte (extension E2)."""
+    from datetime import date
+    from decimal import Decimal
+
+    rows = conn.execute(
+        "SELECT amount FROM transactions WHERE account_id = ? "
+        "AND transaction_type IN ('withdrawal', 'transfer_out') AND substr(created_at, 1, 10) = ?",
+        (account_id, date.today().isoformat()),
+    ).fetchall()
+    return sum((Decimal(row["amount"]) for row in rows), Decimal("0"))
