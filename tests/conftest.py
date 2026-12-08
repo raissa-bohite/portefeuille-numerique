@@ -33,7 +33,7 @@ def creer_utilisateur(client, email="awa@test.com", password="secret1"):
     return headers, user_id
 
 
-def ouvrir_compte(client, headers, user_id, account_type="checking"):
+def ouvrir_compte(client, headers, user_id, account_type="checking", currency="XOF"):
     reponse = client.post("/accounts/create", headers=headers,
-                          json={"user_id": user_id, "account_type": account_type, "balance": 0})
+                          json={"user_id": user_id, "account_type": account_type, "currency": currency, "balance": 0})
     return reponse.json()["data"]["account_id"]
