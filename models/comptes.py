@@ -1,0 +1,85 @@
+"""
+models/account.py décrit les données qui entrent/sortent de l'API (Pydantic).
+Ici on décide si une opération est AUTORISÉE.
+"""
+from decimal import Decimal
+
+from dependencies.exceptions import MontantInvalideError, SoldeInsuffisantError
+
+
+class Compte:
+    """Ce que tous les comptes ont en commun."""
+
+    def __init__(self, numero):
+        self.numero = numero
+        #crée l'attribut protégé _solde, qui vaut Decimal("0") au départ
+        self._solde = Decimal("0")
+
+    @property
+    def solde(self):
+        #renvoie self._solde (lecture seule : pas de setter = on ne peut pas faire compte.solde = ...)
+        return self._solde
+
+    def deposer(self, montant):
+        # si montant <= 0 → raise MontantInvalideError("Le montant doit être positif")
+        if montant <= 0:
+            raise MontantInvalideError("Le montant doit etre positif")
+        #sinon, ajoute montant à self._solde
+        self._solde += montant
+        return self._solde
+
+    def retirer(self, montant):
+        if montant <= 0:
+            raise MontantInvalideError("Le montant doit etre positif")
+        if not self._peut_retirer(montant):
+            raise SoldeInsuffisantError("Ce montant ne peut pas etre retirer")
+        self._solde -= montant
+        return self._solde
+
+    def _peut_retirer(self, montant):
+        """Chaque type de compte redéfinit cette règle."""
+        return True
+
+
+class CompteCourant(Compte):
+    """Un Compte + un découvert autorisé."""
+
+    def __init__(self, numero, decouvert):
+        super().__init__(numero)  # réutilise le __init__ de Compte (numero + _solde)
+        #garde decouvert dans self.decouvert
+        self.decouvert = decouvert
+
+    def _peut_retirer(self, montant):
+        #renvoie True si (solde - montant) >= -decouvert, sinon False
+        return self._solde - montant >= -self.decouvert
+
+
+class CompteEpargne(Compte):
+    """Un Compte + un taux d'intérêt, jamais en négatif."""
+
+    def __init__(self, numero, taux_interet):
+        #appelle super().__init__ comme dans CompteCourant, puis garde taux_interet
+        super().__init__(numero)
+        self.taux_interet = taux_interet
+
+    def _peut_retirer(self, montant):
+        #renvoie True si (solde - montant) >= 0
+        return self._solde - montant >= 0
+
+    def calculer_interets(self):
+        #renvoie solde * taux_interet / 100
+        return self._solde * self.taux_interet /100
+
+
+class Client:
+    """Une personne qui POSSÈDE des comptes (composition, pas héritage)."""
+
+    def __init__(self, nom, email):
+        self.nom = nom
+        self.email = email
+        # crée une liste vide self.comptes
+        self.comptes = []
+
+    def ouvrir_compte(self, compte):
+        # ajoute compte à la liste self.comptes
+        self.comptes.append(compte)
