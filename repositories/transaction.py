@@ -1,0 +1,23 @@
+from datetime import datetime
+
+from dependencies.database import get_db_connection
+from models.transaction import Transaction, TransactionType
+
+
+def insert_transaction(conn, account_id: int, transaction_type: TransactionType, amount, balance_after) -> int:
+    """Enregistre une ligne du journal. Utilise la connexion (et donc la transaction SQL) du service."""
+    cursor = conn.execute(
+        "INSERT INTO transactions (account_id, transaction_type, amount, balance_after, created_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (account_id, transaction_type.value, str(amount), str(balance_after), str(datetime.now())),
+    )
+    return cursor.lastrowid
+
+
+def get_transactions(account_id: int) -> list[Transaction]:
+    conn = get_db_connection()
+    rows = conn.execute(
+        "SELECT * FROM transactions WHERE account_id = ? ORDER BY transaction_id", (account_id,)
+    ).fetchall()
+    conn.close()
+    return [Transaction(**row) for row in rows]
