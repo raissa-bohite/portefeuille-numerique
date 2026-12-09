@@ -5,27 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Relevé du compte n°{{ compte.account_id }}</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1f2933; }
-    h1 { margin-bottom: .25rem; }
-    .meta { color: #52606d; margin-bottom: 1.5rem; }
-    .solde { font-size: 1.4rem; font-weight: 600; }
+    :root { --encre: #1f2933; --discret: #52606d; --trait: #e4e7eb; --fond: #f4f6f9; --accent: #0b5cad; --credit: #1f7a3d; --debit: #b42318; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: var(--fond); color: var(--encre); margin: 0; padding: 2rem 1rem; line-height: 1.5; }
+    .page { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 .25rem; font-size: 1.6rem; color: var(--accent); }
+    .meta { color: var(--discret); margin: 0 0 1.5rem; }
+    .solde { display: inline-block; background: #fff; border: 1px solid var(--trait); border-left: 5px solid var(--accent);
+             border-radius: 8px; padding: .75rem 1.25rem; margin: 0 0 1.5rem; font-size: 1.4rem; font-weight: 600; }
+    .table-wrap { background: #fff; border: 1px solid var(--trait); border-radius: 8px; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { padding: .5rem .75rem; border-bottom: 1px solid #e4e7eb; text-align: left; }
-    th { background: #f5f7fa; }
-    td.montant { text-align: right; font-variant-numeric: tabular-nums; }
-    .credit { color: #1f7a3d; }
-    .debit { color: #b42318; }
+    th, td { padding: .65rem 1rem; border-bottom: 1px solid var(--trait); text-align: left; white-space: nowrap; }
+    th { background: #eef2f7; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--discret); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:nth-child(even) { background: #fafbfc; }
+    tbody tr:hover { background: #eef5fc; }
+    .montant { text-align: right; font-variant-numeric: tabular-nums; }
+    td.credit { color: var(--credit); font-weight: 600; }
+    td.debit { color: var(--debit); font-weight: 600; }
+    .vide { background: #fff; border: 1px dashed var(--trait); border-radius: 8px; padding: 1.5rem; text-align: center; color: var(--discret); }
+    @media (max-width: 600px) { body { padding: 1rem .5rem; } .solde { display: block; font-size: 1.2rem; } th, td { padding: .5rem; } }
+    @media print { body { background: #fff; padding: 0; } .solde, .table-wrap { border-color: #999; } tbody tr:hover { background: none; } }
   </style>
 </head>
 <body>
+<div class="page">
   <h1>Relevé de compte</h1>
   <p class="meta">
     Titulaire : {{ titulaire }} · Compte n°{{ compte.account_id }}
     ({{ "Courant" if compte.account_type.value == "checking" else "Épargne" }}) · Devise : {{ compte.currency }}
   </p>
-  <p class="solde">Solde actuel : {{ compte.balance }} {{ compte.currency }}</p>
+  <p class="solde">Solde actuel : {{ "{:.2f}".format(compte.balance) }} {{ compte.currency }}</p>
 
   {% if transactions %}
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th>Date</th><th>Opération</th><th class="montant">Montant</th><th class="montant">Solde après</th></tr>
@@ -36,15 +49,17 @@
         <td>{{ t.created_at.strftime("%d/%m/%Y %H:%M") }}</td>
         <td>{{ libelles[t.transaction_type.value] }}</td>
         <td class="montant {{ 'credit' if t.transaction_type.value in ('deposit', 'transfer_in') else 'debit' }}">
-          {{ '+' if t.transaction_type.value in ('deposit', 'transfer_in') else '−' }}{{ t.amount }}
+          {{ '+' if t.transaction_type.value in ('deposit', 'transfer_in') else '−' }}{{ "{:.2f}".format(t.amount) }}
         </td>
-        <td class="montant">{{ t.balance_after }}</td>
+        <td class="montant">{{ "{:.2f}".format(t.balance_after) }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-  <p>Aucune opération sur ce compte.</p>
+  <p class="vide">Aucune opération sur ce compte.</p>
   {% endif %}
+</div>
 </body>
 </html>
