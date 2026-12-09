@@ -9,7 +9,7 @@ def insert_transaction(conn, account_id: int, transaction_type: TransactionType,
     cursor = conn.execute(
         "INSERT INTO transactions (account_id, transaction_type, amount, balance_after, created_at) "
         "VALUES (?, ?, ?, ?, ?)",
-        (account_id, transaction_type.value, str(amount), str(balance_after), str(datetime.now())),
+        (account_id, transaction_type.value, f"{amount:.2f}", f"{balance_after:.2f}", str(datetime.now())),
     )
     return cursor.lastrowid
 
