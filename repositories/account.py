@@ -16,7 +16,7 @@ def create_account(account: AccountCreate) -> Account:
     created_at = str(datetime.now())
     cursor.execute(
         "INSERT INTO accounts (user_id, account_type, currency, balance, created_at) VALUES (?, ?, ?, ?, ?)",
-        (account.user_id, account.account_type.value, account.currency, str(account.balance), created_at),  # sqlite3 ne sait pas stocker un Decimal : on passe son texte exact
+        (account.user_id, account.account_type.value, account.currency, f"{account.balance:.2f}", created_at),  # sqlite3 ne sait pas stocker un Decimal : on passe son texte exact
     )
     conn.commit()
     account_id = cursor.lastrowid
@@ -149,5 +149,5 @@ def get_account_row(conn, account_id: int) -> dict | None:
 def update_balance(conn, account_id: int, new_balance) -> None:
     conn.execute(
         "UPDATE accounts SET balance = ?, updated_at = ? WHERE account_id = ?",
-        (str(new_balance), str(datetime.now()), account_id),
+        (f"{new_balance:.2f}", str(datetime.now()), account_id),
     )
